@@ -27,18 +27,49 @@ LINE = (
 )
 
 OUTPUT_PATH = Path("/output/entry.txt")
+EXPECTED_LENGTH = 112
+
+
+def validate_line(line: str) -> None:
+    """Fail fast if the entry breaks the one-sentence bounty rules.
+
+    Checks length, single terminal period (so exactly one sentence),
+    no line breaks, and no links or file references sneaking in.
+    """
+    assert len(line) == EXPECTED_LENGTH, (
+        f"line must be {EXPECTED_LENGTH} characters, got {len(line)}"
+    )
+    assert 1 <= len(line) <= 240, "line must fit the 1-240 character gate"
+    assert "\n" not in line and "\r" not in line, "line must be a single line"
+    assert line.endswith("."), "line must end with a full stop"
+    assert line.count(".") == 1, "line must be exactly one sentence"
+    lowered = line.lower()
+    for forbidden in ("http://", "https://", "www.", ".txt", ".md", "/output"):
+        assert forbidden not in lowered, f"line must not contain {forbidden!r}"
 
 
 def main() -> None:
     """Write the one-liner to /output/entry.txt and verify it byte-for-byte."""
+    validate_line(LINE)
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     payload = LINE.encode("utf-8")
     OUTPUT_PATH.write_bytes(payload)
 
+    assert OUTPUT_PATH.is_file(), f"output was not created at {OUTPUT_PATH}"
     written = OUTPUT_PATH.read_bytes()
-    assert written == payload, "entry.txt bytes differ from the intended line"
-    assert len(written.decode("utf-8")) == 112, "entry.txt must be 112 characters"
-    print(written.decode("utf-8"))
+    assert not written.endswith((b"\n", b"\r")), (
+        "entry.txt must not end with a trailing newline"
+    )
+    assert written == payload, (
+        f"entry.txt bytes differ from the intended line: "
+        f"expected {payload!r}, got {written!r}"
+    )
+    decoded = written.decode("utf-8")
+    assert len(decoded) == EXPECTED_LENGTH, (
+        f"entry.txt must be {EXPECTED_LENGTH} characters, got {len(decoded)}"
+    )
+    validate_line(decoded)
+    print(decoded)
 
 
 if __name__ == "__main__":

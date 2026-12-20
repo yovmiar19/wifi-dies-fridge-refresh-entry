@@ -33,4 +33,6 @@ intended line.
 - Exactly one sentence.
 - Exactly **112 characters** (inside the 1–240 character gate).
 - No links, names, or file references in the line itself.
-- `main.py` asserts byte-identical read-back and `len == 112` on every run.
+- `main.py` validates the line (one sentence, no links/file references,
+  length) before writing, then asserts byte-identical read-back,
+  no trailing newline, and `len == 112` on every run.
